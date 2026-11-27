@@ -1,0 +1,106 @@
+const REFRESH_MS = 5000;
+const $ = (id) => document.getElementById(id);
+
+const el = (tag, attrs = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+};
+
+const bytes = (n) => {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return `${n.toFixed(n >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+};
+
+const duration = (seconds) => {
+  const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600), m = Math.floor((seconds % 3600) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+};
+
+const ago = (epoch, now) => (epoch ? `${duration(Math.max(0, now - epoch))} ago` : "–");
+const level = (pct, warn, bad) => (pct >= bad ? "bad" : pct >= warn ? "warn" : "");
+
+function sparkline(svg, values, color) {
+  const w = 300, h = 48;
+  if (values.length < 2) { svg.innerHTML = ""; return; }
+  const x = (i) => (i / (values.length - 1)) * w;
+  const y = (v) => h - 2 - (Math.min(v, 100) / 100) * (h - 4);
+  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  svg.innerHTML = `<path class="area" fill="${color}" d="${line}L${w},${h}L0,${h}Z"/>` +
+    `<path class="line" stroke="${color}" d="${line}"/>`;
+}
+
+function render(s) {
+  const sys = s.system;
+  $("hostname").textContent = s.host.hostname;
+  document.title = `${s.ok ? "" : "⚠ "}${s.host.hostname} status`;
+  $("state").replaceChildren(el("span", { class: `dot ${s.ok ? "ok" : "bad"}` }), s.ok ? "OK" : "Problems");
+  $("updated").textContent = `updated ${new Date(s.now * 1000).toLocaleTimeString()}`;
+  $("headline").textContent = s.ok ? "Everything is running" : `${s.problems.length} problem${s.problems.length > 1 ? "s" : ""}`;
+  $("problems").replaceChildren(...s.problems.map((p) => el("li", {}, p)));
+
+  const host = [["OS", s.host.os], ["Kernel", s.host.kernel], ["CPU", `${s.host.cpu} (${s.host.cores} threads)`]];
+  if (sys) host.push(["Uptime", duration(sys.uptime)]);
+  if (s.updates) host.push(["Updates", `${s.updates.updates} pending (${s.updates.security} security)`]);
+  if (sys?.reboot_required) host.push(["Reboot", "required (unattended upgrades reboot at night)"]);
+  $("host").replaceChildren(...host.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+
+  if (sys) {
+    const css = getComputedStyle(document.documentElement);
+    $("cpu").textContent = sys.cpu.toFixed(0);
+    $("load").textContent = `load ${sys.load.map((l) => l.toFixed(2)).join(" ")}`;
+    $("mem").textContent = sys.memory.percent.toFixed(0);
+    $("mem-detail").textContent = `${bytes(sys.memory.used)} of ${bytes(sys.memory.total)}` +
+      (sys.memory.swap_used ? ` · swap ${bytes(sys.memory.swap_used)}` : "");
+    sparkline($("cpu-spark"), s.history.map((h) => h[1]), css.getPropertyValue("--series-1"));
+    sparkline($("mem-spark"), s.history.map((h) => h[2]), css.getPropertyValue("--series-2"));
+
+    $("disks").replaceChildren(...sys.disks.map((d) => el("div", {},
+      el("div", { class: "bar-label" }, el("span", {}, d.mount),
+        el("span", { class: "muted" }, `${bytes(d.used)} of ${bytes(d.total)} · ${d.percent.toFixed(0)}%`)),
+      el("div", { class: "bar" }, el("span", { class: level(d.percent, 70, 85), style: `width:${d.percent}%` })))));
+
+    $("temps").replaceChildren(...(sys.temperatures.length ? sys.temperatures.map((t) => el("div", { class: "temp" },
+      el("div", { class: "muted" }, t.label), el("div", { class: "value" }, `${t.celsius.toFixed(0)}°`)))
+      : [el("span", { class: "muted" }, "no sensors")]));
+  }
+
+  $("sites").replaceChildren(...s.sites.map((site) => el("li", {},
+    el("span", { class: `dot ${site.ok ? "ok" : "bad"}` }),
+    el("div", {},
+      el("a", { class: "name", href: site.url }, site.name),
+      el("div", { class: "desc" }, site.description || site.url.split("://")[1].replace(/\/$/, ""))),
+    el("div", { class: "probes" }, el("span", { class: "chip", title: site.url },
+      el("span", { class: `dot ${site.ok ? "ok" : "bad"}` }), site.detail,
+      site.ok && site.ms !== null ? el("span", { class: "muted" }, `${site.ms.toFixed(0)} ms`) : null)))));
+
+  $("checked").textContent = s.services_checked ? `checked ${ago(s.services_checked, s.now)}` : "checking…";
+  $("services").replaceChildren(...s.services.map((svc) => el("li", {},
+    el("span", { class: `dot ${svc.ok ? "ok" : "bad"}` }),
+    el("div", {},
+      svc.link ? el("a", { class: "name", href: svc.link }, svc.name) : el("span", { class: "name" }, svc.name),
+      el("div", { class: "desc" }, svc.description),
+      svc.unit_state ? el("div", { class: "unit-state" },
+        `${svc.unit}: ${svc.unit_state.state}` + (svc.unit_state.active && svc.unit_state.since ? ` · up ${duration(s.now - svc.unit_state.since)}` : "")) : null),
+    el("div", { class: "probes" }, ...svc.probes.map((p) => el("span", { class: "chip", title: p.detail },
+      el("span", { class: `dot ${p.ok ? "ok" : "bad"}` }), p.label, p.ok && p.ms !== null ? el("span", { class: "muted" }, `${p.ms.toFixed(0)} ms`) : null))))));
+}
+
+async function refresh() {
+  try {
+    const response = await fetch("api/status", { cache: "no-store" });
+    render(await response.json());
+  } catch (e) {
+    $("state").replaceChildren(el("span", { class: "dot warn" }), "Unreachable");
+    $("updated").textContent = `last error ${new Date().toLocaleTimeString()}`;
+  }
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);

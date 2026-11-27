@@ -1,0 +1,73 @@
+[web]
+# nginx fronts the page on port 80 (server.lan); keep the app itself on localhost
+host = "127.0.0.1"
+port = 8090
+
+[monitor]
+system_seconds = 5
+checks_seconds = 30
+updates_minutes = 60
+history_minutes = 60
+disks = ["/", "/boot"]
+
+[thresholds]
+memory_pct = 90
+disk_pct = 85
+temperature_c = 85
+
+# One entry per service. `unit` is checked with systemctl; each probe must also pass.
+# Probe types: tcp (host, port), http (url), dns (host, name). host defaults to 127.0.0.1.
+[[services]]
+name = "Pi-hole"
+description = "LAN DNS and ad blocking"
+unit = "pihole-FTL"
+link = "http://pihole.lan/admin/"
+probes = [{ type = "dns", name = "google.com" }, { type = "http", url = "http://127.0.0.1:8081/admin/" }]
+
+[[services]]
+name = "Mosquitto"
+description = "MQTT broker"
+unit = "mosquitto"
+probes = [{ type = "tcp", port = 1883 }]
+
+[[services]]
+name = "nginx"
+description = "Web front for the LAN names and the personal site"
+unit = "nginx"
+probes = [{ type = "tcp", port = 80 }, { type = "tcp", port = 8083 }]
+
+[[services]]
+name = "Cloudflare tunnel"
+description = "Publishes the personal site"
+unit = "cloudflared"
+link = "https://example.com/"
+probes = [{ type = "http", url = "https://example.com/" }]
+
+[[services]]
+name = "netmon"
+description = "Internet health monitor"
+unit = "netmon"
+link = "http://netmon.lan/"
+probes = [{ type = "http", url = "http://127.0.0.1:8080/api/status" }]
+
+[[services]]
+name = "CUPS"
+description = "Printer server"
+unit = "cups"
+link = "http://server.lan:631/"
+probes = [{ type = "tcp", port = 631 }]
+
+# Pages reached the way people reach them (public domain or LAN name), so DNS, nginx and the tunnel are
+# all on the path. Each one must answer an HTTP status below 400.
+[[sites]]
+name = "Personal site"
+url = "https://example.com/"
+
+[[sites]]
+name = "netmon"
+description = "Internet health dashboard"
+url = "http://netmon.lan/"
+
+[[sites]]
+name = "Pi-hole admin"
+url = "http://pihole.lan/admin/login"
