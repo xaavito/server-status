@@ -4,13 +4,17 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=__USER__
-WorkingDirectory=__DIR__
-ExecStart=/usr/bin/python3 -m serverstatus -c config.toml
+User=serverstatus
+Group=serverstatus
+WorkingDirectory=/opt/server-status
+ExecStart=/usr/bin/python3 -m serverstatus -c /etc/server-status/config.toml
 Restart=always
 RestartSec=10
 Nice=10
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target

@@ -7,22 +7,27 @@ import time
 import urllib.request
 
 USER_AGENT = "server-status/1.0"
+# One shared context: a new one per request leaks ~0.7 MB each through urlopen (seen on Python 3.14 / OpenSSL 3.5)
+SSL_CONTEXT = ssl.create_default_context()
 
 
 def unit_states(units):
     """systemd state of each unit: {unit: {"active": bool, "state": "active (running)", "since": epoch}}."""
     if not units:
         return {}
-    out = subprocess.run(["systemctl", "show", "--timestamp=unix", "-p", "Id,ActiveState,SubState,ActiveEnterTimestamp",
-                          *units], capture_output=True, text=True).stdout
+    out = subprocess.run(["systemctl", "show", "--timestamp=unix", "-p",
+                          "Id,ActiveState,SubState,ActiveEnterTimestamp,MemoryCurrent,CPUUsageNSec", *units],
+                         capture_output=True, text=True).stdout
+    number = lambda value: int(value) if value.isdigit() else None  # "[not set]" when accounting is off
     states = {}
     # One block per unit, in order, separated by a blank line
     for unit, block in zip(units, out.strip().split("\n\n")):
         props = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
-        since = props.get("ActiveEnterTimestamp", "").lstrip("@")
         states[unit] = {"active": props.get("ActiveState") == "active",
                         "state": f"{props.get('ActiveState', '?')} ({props.get('SubState', '?')})",
-                        "since": int(since) if since.isdigit() else None}
+                        "since": number(props.get("ActiveEnterTimestamp", "").lstrip("@")),
+                        "memory": number(props.get("MemoryCurrent", "")),
+                        "cpu_ns": number(props.get("CPUUsageNSec", ""))}
     return states
 
 
@@ -43,10 +48,11 @@ def http(url, timeout=8):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     start = time.perf_counter()
     try:
-        with urllib.request.urlopen(request, timeout=timeout, context=ssl.create_default_context()) as response:
+        with urllib.request.urlopen(request, timeout=timeout, context=SSL_CONTEXT) as response:
             response.read(65536)
             return _result(response.status < 400, start, f"HTTP {response.status}")
     except urllib.error.HTTPError as e:
+        e.close()
         return _result(False, start, f"HTTP {e.code}")
     except Exception as e:
         return _result(False, start, str(getattr(e, "reason", e))[:150])

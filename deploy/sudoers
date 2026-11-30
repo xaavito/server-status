@@ -1,0 +1,2 @@
+# The status page's only root commands: start the upgrade unit and reboot
+serverstatus ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block server-status-update.service, /usr/bin/systemctl reboot

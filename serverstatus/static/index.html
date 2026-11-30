@@ -13,7 +13,10 @@
       <h1 id="hostname">Server</h1>
       <span id="state" class="state"></span>
     </div>
-    <span id="updated" class="muted"></span>
+    <div class="controls">
+      <span id="updated" class="muted"></span>
+      <button id="reboot-btn" class="action" hidden>Restart server</button>
+    </div>
   </header>
 
   <main>
@@ -21,6 +24,10 @@
       <div>
         <div id="headline" class="headline">–</div>
         <ul id="problems" class="problems"></ul>
+        <div id="update-panel" class="update-panel" hidden>
+          <div id="update-summary"></div>
+          <pre id="update-log"></pre>
+        </div>
       </div>
       <dl id="host" class="host"></dl>
     </section>
@@ -56,6 +63,19 @@
       <ul id="services" class="services"></ul>
     </section>
   </main>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="muted"></p>
+      <label>PIN <input id="confirm-pin" type="password" autocomplete="current-password" required></label>
+      <p id="confirm-error" class="error"></p>
+      <div class="dialog-buttons">
+        <button value="cancel" formnovalidate class="action">Cancel</button>
+        <button id="confirm-ok" value="ok" class="action primary"></button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="app.js"></script>
 </body>

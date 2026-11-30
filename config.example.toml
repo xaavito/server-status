@@ -10,6 +10,11 @@ updates_minutes = 60
 history_minutes = 60
 disks = ["/", "/boot"]
 
+[actions]
+# Update and Restart buttons. They run as root, so they stay off until this points at a PIN hash file
+# (deploy/set-pin.sh writes it).
+pin_file = ""
+
 [thresholds]
 memory_pct = 90
 disk_pct = 85
@@ -56,6 +61,12 @@ description = "Printer server"
 unit = "cups"
 link = "http://server.lan:631/"
 probes = [{ type = "tcp", port = 631 }]
+
+[[services]]
+name = "Status page"
+description = "This page"
+unit = "server-status"
+probes = [{ type = "tcp", port = 8090 }]
 
 # Pages reached the way people reach them (public domain or LAN name), so DNS, nginx and the tunnel are
 # all on the path. Each one must answer an HTTP status below 400.

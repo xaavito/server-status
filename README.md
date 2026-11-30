@@ -24,14 +24,33 @@ The page is on `http://127.0.0.1:8090`. Host metrics refresh every 5 s, service 
 A problem is a service whose unit is not active or whose probe fails, a site that does not answer, a failed systemd unit, or memory,
 disk or temperature above the `[thresholds]`.
 
+Each service also shows its CPU share and memory, from systemd's own accounting (`CPUUsageNSec`,
+`MemoryCurrent`).
+
+## Update and Restart buttons
+
+With `[actions] pin_file` set, the page shows an **Update** button next to the pending updates (runs
+`apt-get full-upgrade` keeping current config files, then `snap refresh`, as the `server-status-update`
+unit; its log shows on the page) and a **Restart server** button. There is no shutdown button on purpose:
+a box without power-restore stays off until someone presses its button.
+
+Both ask for a PIN. Set it on the server with `sudo /opt/server-status/deploy/set-pin.sh`, which stores a
+PBKDF2 hash in `/etc/server-status/pin_hash`. Five wrong PINs lock the actions for five minutes.
+
+Requests are accepted only from the page itself: they need a custom header (other sites can't send it
+without a CORS preflight, which the app never grants), a matching `Origin`, and a LAN-only host name (IP,
+`localhost`, a single label or `*.lan`), which also blocks DNS rebinding. The app runs as the system user
+`serverstatus`, whose only root rights are the two commands in `deploy/sudoers`.
+
 ## Deploy to the server
 
 ```bash
 deploy/deploy.sh          # ssh host "server" by default
 ```
 
-Copies the app with rsync and installs/restarts the `server-status` systemd service. `config.toml` is
-created on the server from the example only the first time and never overwritten.
+Installs the code in `/opt/server-status`, the config in `/etc/server-status/config.toml` (created from
+the example only the first time, never overwritten), the `serverstatus` user, its sudoers rule and both
+systemd units, then restarts the service.
 
 The app listens on localhost only; nginx publishes it by name on port 80. Add the block in
 `deploy/nginx-server-status.conf` to the nginx site, and point the names at the server in the LAN DNS

@@ -5,7 +5,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
-from . import checks, system
+from . import actions, checks, system
 
 log = logging.getLogger("serverstatus")
 
@@ -24,6 +24,9 @@ class Collector:
         self.sites = []
         self.services_checked = None
         self.updates = None
+        self.update = None
+        self.unit_cpu = {}
+        self.pool = ThreadPoolExecutor(max_workers=8)
         self.stop = threading.Event()
 
     def start(self):
@@ -58,6 +61,10 @@ class Collector:
             "reboot_required": system.reboot_required(),
         }
         self.history.append((round(time.time()), cpu, memory["percent"]))
+        was_running = bool(self.update and self.update["running"])
+        self.update = actions.update_state()
+        if was_running and not self.update["running"]:
+            threading.Thread(target=self.check_updates, name="updates-after-run", daemon=True).start()
 
     def check_services(self):
         specs = self.config["services"]
@@ -65,11 +72,11 @@ class Collector:
         states = checks.unit_states(units)
         probes = [(i, p) for i, s in enumerate(specs) for p in s.get("probes", [])]
         sites = self.config["sites"]
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            site_jobs = [pool.submit(checks.http, site["url"]) for site in sites]
-            results = list(pool.map(lambda item: checks.probe(item[1]), probes))
-            self.sites = [{"name": site["name"], "url": site["url"], "description": site.get("description", ""),
-                           **job.result()} for site, job in zip(sites, site_jobs)]
+        site_jobs = [self.pool.submit(checks.http, site["url"]) for site in sites]
+        results = list(self.pool.map(lambda item: checks.probe(item[1]), probes))
+        self.sites = [{"name": site["name"], "url": site["url"], "description": site.get("description", ""),
+                       **job.result()} for site, job in zip(sites, site_jobs)]
+        self._unit_cpu_percent(states)
         services = []
         for i, spec in enumerate(specs):
             probe_results = [{"label": checks.probe_label(p), **r}
@@ -80,6 +87,16 @@ class Collector:
                              "link": spec.get("link"), "unit": spec.get("unit"), "unit_state": unit,
                              "probes": probe_results, "ok": ok})
         self.services, self.services_checked = services, time.time()
+
+    def _unit_cpu_percent(self, states):
+        """CPU share of each unit since the previous check, as % of the whole machine (like the CPU tile)."""
+        now, cores = time.monotonic(), os.cpu_count() or 1
+        for unit, state in states.items():
+            last, used = self.unit_cpu.get(unit), state["cpu_ns"]
+            state["cpu"] = None
+            if last and used is not None and used >= last[1] and now > last[0]:
+                state["cpu"] = round(100 * (used - last[1]) / 1e9 / (now - last[0]) / cores, 1)
+            self.unit_cpu[unit] = (now, used) if used is not None else None
 
     def check_updates(self):
         self.updates = system.pending_updates()
@@ -98,5 +115,6 @@ class Collector:
                          if t["celsius"] >= limits["temperature_c"]]
             problems += [f"failed unit {u}" for u in sysinfo["failed_units"]]
         return {"ok": not problems, "problems": problems, "host": self.host, "system": self.system,
-                "services": self.services, "sites": self.sites, "services_checked": self.services_checked, "updates": self.updates,
+                "services": self.services, "sites": self.sites, "services_checked": self.services_checked,
+                "updates": self.updates, "update": self.update,
                 "history": list(self.history), "now": time.time()}

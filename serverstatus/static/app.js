@@ -47,9 +47,21 @@ function render(s) {
 
   const host = [["OS", s.host.os], ["Kernel", s.host.kernel], ["CPU", `${s.host.cpu} (${s.host.cores} threads)`]];
   if (sys) host.push(["Uptime", duration(sys.uptime)]);
-  if (s.updates) host.push(["Updates", `${s.updates.updates} pending (${s.updates.security} security)`]);
+  const running = Boolean(s.update?.running);
+  if (s.updates || s.actions) {
+    const text = running ? "updating…" : s.updates ? `${s.updates.updates} pending (${s.updates.security} security)` : "unknown";
+    const button = s.actions ? el("button", { class: "action small", id: "update-btn" }, running ? "Running…" : "Update") : null;
+    if (button) {
+      button.disabled = running;
+      button.addEventListener("click", () => act("update", "Update all packages?",
+        "Runs apt full-upgrade (keeping current config files) and refreshes snaps. Services restart if their packages change."));
+    }
+    host.push(["Updates", el("span", {}, text, button)]);
+  }
   if (sys?.reboot_required) host.push(["Reboot", "required (unattended upgrades reboot at night)"]);
   $("host").replaceChildren(...host.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+  $("reboot-btn").hidden = !s.actions;
+  renderUpdate(s.update, s.now);
 
   if (sys) {
     const css = getComputedStyle(document.documentElement);
@@ -87,10 +99,75 @@ function render(s) {
       svc.link ? el("a", { class: "name", href: svc.link }, svc.name) : el("span", { class: "name" }, svc.name),
       el("div", { class: "desc" }, svc.description),
       svc.unit_state ? el("div", { class: "unit-state" },
-        `${svc.unit}: ${svc.unit_state.state}` + (svc.unit_state.active && svc.unit_state.since ? ` · up ${duration(s.now - svc.unit_state.since)}` : "")) : null),
+        `${svc.unit}: ${svc.unit_state.state}` + (svc.unit_state.active && svc.unit_state.since ? ` · up ${duration(s.now - svc.unit_state.since)}` : "")) : null,
+      usage(svc.unit_state)),
     el("div", { class: "probes" }, ...svc.probes.map((p) => el("span", { class: "chip", title: p.detail },
       el("span", { class: `dot ${p.ok ? "ok" : "bad"}` }), p.label, p.ok && p.ms !== null ? el("span", { class: "muted" }, `${p.ms.toFixed(0)} ms`) : null))))));
 }
+
+function usage(unit) {
+  if (!unit?.active) return null;
+  const parts = [];
+  if (unit.cpu !== null && unit.cpu !== undefined) parts.push(`CPU ${unit.cpu < 0.1 && unit.cpu > 0 ? "<0.1" : unit.cpu.toFixed(1)}%`);
+  if (unit.memory !== null && unit.memory !== undefined) parts.push(`RAM ${bytes(unit.memory)}`);
+  return parts.length ? el("div", { class: "usage" }, parts.join(" · ")) : null;
+}
+
+// Shows the last update run while it runs and for a day after it ends
+function renderUpdate(update, now) {
+  const recent = update && (update.running || (update.finished && now - update.finished < 86400));
+  $("update-panel").hidden = !recent;
+  if (!recent) return;
+  const ok = update.result === "success";
+  $("update-summary").replaceChildren(el("span", { class: `dot ${update.running ? "warn" : ok ? "ok" : "bad"}` }), " ",
+    update.running ? `Update running since ${ago(update.started, now)}`
+      : `Last update ${ok ? "finished" : "failed"} ${ago(update.finished, now)}`);
+  const log = $("update-log");
+  const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  log.textContent = update.log.join("\n");
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+const ACTIONS = {
+  update: { button: "Update", done: "Update started. Progress shows under the status." },
+  reboot: { button: "Restart", done: "Restarting. The page comes back in about a minute; DNS is down meanwhile." },
+};
+
+// PIN dialog; the request carries a custom header so only this page can make it
+function act(action, title, text) {
+  const dialog = $("confirm"), form = dialog.querySelector("form"), pin = $("confirm-pin"), error = $("confirm-error");
+  $("confirm-title").textContent = title;
+  $("confirm-text").textContent = text;
+  $("confirm-ok").textContent = ACTIONS[action].button;
+  pin.value = "";
+  error.textContent = "";
+  form.onsubmit = async (event) => {
+    if (event.submitter?.value !== "ok") return;
+    event.preventDefault();
+    $("confirm-ok").disabled = true;
+    try {
+      const response = await fetch(`api/actions/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Requested-By": "server-status" },
+        body: JSON.stringify({ pin: pin.value }),
+      });
+      const result = await response.json();
+      if (!response.ok) { error.textContent = result.error || `HTTP ${response.status}`; pin.select(); return; }
+      dialog.close();
+      $("updated").textContent = ACTIONS[action].done;
+      refresh();
+    } catch (e) {
+      error.textContent = `Request failed: ${e.message}`;
+    } finally {
+      $("confirm-ok").disabled = false;
+    }
+  };
+  dialog.showModal();
+  pin.focus();
+}
+
+$("reboot-btn").addEventListener("click", () => act("reboot", "Restart the server?",
+  "The house has no DNS for about a minute while it restarts. Every service comes back on its own."));
 
 async function refresh() {
   try {
