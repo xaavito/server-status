@@ -3,7 +3,8 @@
 Status page for a small home server: CPU, memory, disks, temperatures, uptime, pending updates, and the
 state of each exposed service (its systemd unit plus TCP / HTTP / DNS probes), and every published site
 checked by the address people use (public domain or LAN name), so DNS, nginx and the tunnel are on the path.
-LAN only.
+LAN only. Works on a phone too: below 640 px the layout goes to one column and long names and URLs wrap
+instead of widening the page.
 
 Pure Python 3.11+ standard library, no dependencies. Linux only (reads `/proc`, `/sys` and `systemctl`).
 
