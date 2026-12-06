@@ -58,3 +58,7 @@ The app listens on localhost only; nginx publishes it by name on port 80. Add th
 (on Pi-hole: a local DNS record for `server.lan` and a CNAME `status.lan` → `server.lan`).
 
 Logs: `journalctl -u server-status -f`.
+
+## License
+
+MIT.
