@@ -11,7 +11,7 @@ Pure Python 3.11+ standard library, no dependencies. Linux only (reads `/proc`, 
 ## Run
 
 ```bash
-cp config.example.toml config.toml   # list your services there
+cp config.example.toml config.toml   # list your [[services]] and [[sites]] there
 python3 -m serverstatus -c config.toml
 ```
 
@@ -42,6 +42,9 @@ Requests are accepted only from the page itself: they need a custom header (othe
 without a CORS preflight, which the app never grants), a matching `Origin`, and a LAN-only host name (IP,
 `localhost`, a single label or `*.lan`), which also blocks DNS rebinding. The app runs as the system user
 `serverstatus`, whose only root rights are the two commands in `deploy/sudoers`.
+
+[net-monitor](https://github.com/xaavito/net-monitor) can point its `[web] pin_file` at the same hash, so
+its "Reboot modem" button asks for the same PIN.
 
 ## Deploy to the server
 
