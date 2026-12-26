@@ -42,6 +42,7 @@ function render(s) {
   document.title = `${s.ok ? "" : "⚠ "}${s.host.hostname} status`;
   $("state").replaceChildren(el("span", { class: `dot ${s.ok ? "ok" : "bad"}` }), s.ok ? "OK" : "Problems");
   $("updated").textContent = `updated ${new Date(s.now * 1000).toLocaleTimeString()}`;
+  $("version").textContent = s.version ? `v${s.version}` : "";
   $("headline").textContent = s.ok ? "Everything is running" : `${s.problems.length} problem${s.problems.length > 1 ? "s" : ""}`;
   $("problems").replaceChildren(...s.problems.map((p) => el("li", {}, p)));
 

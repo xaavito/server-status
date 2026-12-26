@@ -150,3 +150,4 @@ dialog input {
   .chip { white-space: normal; overflow-wrap: anywhere; }
   .big { font-size: 28px; }
 }
+.version { text-align: center; font-size: 11px; color: var(--muted); opacity: .7; padding: 4px 0 18px; }

@@ -8,6 +8,18 @@ instead of widening the page.
 
 Pure Python 3.11+ standard library, no dependencies. Linux only (reads `/proc`, `/sys` and `systemctl`).
 
+![Status page](docs/screenshots/status.png)
+
+The screenshot shows a made-up server from `scripts/demo.py`, which serves the real page over fake data on any OS;
+`scripts/screenshots.sh` regenerates it and the architecture image. The running version shows at the bottom of the
+page, and [CHANGELOG.md](CHANGELOG.md) lists what each one added.
+
+## Architecture
+
+[![Architecture](docs/architecture.png)](docs/architecture.html)
+
+[The architecture page](docs/architecture.html) also walks through how a problem shows up, the update and the restart.
+
 ## Run
 
 ```bash

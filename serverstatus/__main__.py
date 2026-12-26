@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import actions
+from . import __version__, actions
 from .auth import Guard
 from .collector import Collector
 
@@ -41,7 +41,7 @@ def serve(config, collector):
         def do_GET(self):
             path = urlparse(self.path).path
             if path == "/api/status":
-                return self._json({**collector.status(), "actions": actions_enabled})
+                return self._json({**collector.status(), "actions": actions_enabled, "version": __version__})
             if path == "/healthz":
                 # For an external heartbeat: 503 whenever the page would show a problem
                 status = collector.status()

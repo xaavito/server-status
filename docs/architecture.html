@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>server-status architecture</title>
+<meta name="claude:search" content="Architecture diagram of server-status, a status page for a home server: one Python process reads /proc, /sys and systemd, probes each service and site, and serves a LAN page with PIN-guarded update and restart buttons.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f8fafc,#0b1020);--card:light-dark(#fff,#121a2e);--ink:light-dark(#0f172a,#e2e8f0);--mute:light-dark(#64748b,#94a3b8);
+  --line:light-dark(#e2e8f0,#1e293b);--acc:light-dark(#4f46e5,#818cf8);--acc-soft:light-dark(#eef2ff,#1e1b4b);
+  --cf:#f28e2b;--lan:light-dark(#499894,#7fc8c2);--py:light-dark(#b07aa1,#d4a6c8);--db:light-dark(#4e79a7,#8fb5dd);--ext:light-dark(#79706e,#bab0ac)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 10px;letter-spacing:-.02em;max-width:24ch}
+.lead{color:var(--mute);max-width:68ch;margin:0}
+figure{margin:24px 0 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.scroll{overflow-x:auto}
+svg.arch{display:block;width:100%;min-width:900px;height:auto}
+figcaption{color:var(--mute);font-size:14px;padding:10px 8px 4px}
+svg text{font-family:Inter,system-ui,sans-serif;fill:currentColor}
+h2{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px}
+.flow{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.flow h3{margin:0 0 12px;font-size:17px}
+.flow ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.flow li{counter-increment:s;position:relative;padding:0 0 12px 34px;font-size:15px}
+.flow li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--acc-soft);color:var(--acc);font-size:12px;font-weight:700;display:grid;place-items:center}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--line)}
+code{font-size:.9em;background:var(--acc-soft);color:var(--acc);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.tables{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tables span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.tables b{font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:18px}
+.facts div{border-top:2px solid var(--acc);padding-top:10px}
+.facts b{display:block;font-size:17px}
+.facts p{margin:4px 0 0;color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>One small Python process watches the server and every service on it</h1>
+  <p class="lead">server-status runs on the home server itself as an unprivileged systemd service, with no dependencies beyond the standard library. It reads the machine's own counters, asks systemd about each unit, probes each service the way a client would and opens each published site by the address people use. A page on the home network shows all of it, and two buttons behind a PIN update or restart the server.</p>
+
+  <figure>
+    <div class="scroll">
+    <svg class="arch" viewBox="0 0 1200 720" role="img" aria-label="A browser on the home network reaches the page through nginx. The serverstatus process reads /proc, /sys and systemd, runs apt-check, probes services over TCP, HTTP and DNS, and requests each site by its public or LAN address. Update and restart go through two sudo rules to systemd.">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+      </defs>
+
+      <rect x="30" y="120" width="190" height="110" rx="16" fill="var(--card)" stroke="var(--line)"/>
+      <text x="125" y="152" text-anchor="middle" font-size="15" font-weight="700">Phone or laptop</text>
+      <text x="125" y="172" text-anchor="middle" font-size="12" style="fill:var(--mute)">browser on the home network</text>
+      <text x="125" y="196" text-anchor="middle" font-size="12" style="fill:var(--mute)">status, Update and</text>
+      <text x="125" y="213" text-anchor="middle" font-size="12" style="fill:var(--mute)">Restart with a PIN</text>
+      <rect x="30" y="270" width="190" height="80" rx="16" fill="var(--card)" stroke="var(--line)"/>
+      <text x="125" y="300" text-anchor="middle" font-size="14" font-weight="600">External heartbeat</text>
+      <text x="125" y="320" text-anchor="middle" font-size="12" style="fill:var(--mute)">optional, GET /healthz</text>
+
+      <rect x="250" y="50" width="920" height="470" rx="18" fill="none" stroke="var(--mute)" stroke-dasharray="6 6" opacity=".7"/>
+      <text x="272" y="80" font-size="14" font-weight="700">Home server</text>
+      <text x="372" y="80" font-size="12" style="fill:var(--mute)">Linux · code in /opt/server-status · config in /etc/server-status</text>
+
+      <rect x="280" y="130" width="160" height="90" rx="14" fill="var(--card)" stroke="var(--lan)" stroke-width="1.6"/>
+      <text x="360" y="162" text-anchor="middle" font-size="14" font-weight="600">nginx :80</text>
+      <text x="360" y="182" text-anchor="middle" font-size="12" style="fill:var(--mute)">a .lan name,</text>
+      <text x="360" y="199" text-anchor="middle" font-size="12" style="fill:var(--mute)">LAN only</text>
+      <path d="M220 175 L278 175" fill="none" stroke="var(--lan)" stroke-width="2" marker-end="url(#a)" style="color:var(--lan)"/>
+      <path d="M220 310 C 250 310, 250 210, 278 205" fill="none" stroke="var(--lan)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#a)" style="color:var(--lan)"/>
+
+      <rect x="480" y="105" width="340" height="250" rx="16" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.8"/>
+      <text x="502" y="135" font-size="15" font-weight="700" style="fill:var(--acc)">python3 -m serverstatus</text>
+      <text x="502" y="153" font-size="12" style="fill:var(--mute)">user serverstatus · 127.0.0.1:8090 · stdlib only</text>
+      <g font-size="12">
+        <rect x="500" y="166" width="300" height="40" rx="9" fill="var(--card)"/><text x="514" y="184" font-weight="600">page and JSON API</text><text x="514" y="199" style="fill:var(--mute)">/api/status, /healthz, two actions</text>
+        <rect x="500" y="214" width="300" height="40" rx="9" fill="var(--card)"/><text x="514" y="232" font-weight="600">system · every 5 s</text><text x="514" y="247" style="fill:var(--mute)">CPU, memory, disks, temperatures, 1 h history</text>
+        <rect x="500" y="262" width="300" height="40" rx="9" fill="var(--card)"/><text x="514" y="280" font-weight="600">services and sites · every 30 s</text><text x="514" y="295" style="fill:var(--mute)">unit state, CPU and RAM; TCP, HTTP, DNS probes</text>
+        <rect x="500" y="310" width="300" height="36" rx="9" fill="var(--card)"/><text x="514" y="333" font-weight="600">pending updates · every hour</text>
+      </g>
+      <path d="M440 175 L478 175" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#a)" style="color:var(--acc)"/>
+
+      <rect x="860" y="105" width="280" height="70" rx="14" fill="var(--card)" stroke="var(--db)" stroke-width="1.4"/>
+      <text x="1000" y="133" text-anchor="middle" font-size="14" font-weight="600">/proc · /sys · apt-check</text>
+      <text x="1000" y="153" text-anchor="middle" font-size="12" style="fill:var(--mute)">read only, nothing stored</text>
+      <path d="M858 140 L822 140" fill="none" stroke="var(--db)" stroke-width="2" marker-end="url(#a)" style="color:var(--db)"/>
+
+      <rect x="860" y="195" width="280" height="70" rx="14" fill="var(--card)" stroke="var(--line)"/>
+      <text x="1000" y="223" text-anchor="middle" font-size="14" font-weight="600">systemd</text>
+      <text x="1000" y="243" text-anchor="middle" font-size="12" style="fill:var(--mute)">unit state, CPU and memory accounting</text>
+      <path d="M858 230 L822 230" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)"/>
+
+      <rect x="860" y="285" width="280" height="90" rx="14" fill="var(--card)" stroke="var(--warn, #d08700)" stroke-width="1.6"/>
+      <text x="1000" y="313" text-anchor="middle" font-size="14" font-weight="600">sudo, two commands only</text>
+      <text x="1000" y="333" text-anchor="middle" font-size="12" style="fill:var(--mute)">start server-status-update.service</text>
+      <text x="1000" y="351" text-anchor="middle" font-size="12" style="fill:var(--mute)">(apt full-upgrade, snap refresh) · reboot</text>
+      <path d="M820 320 L858 320" fill="none" stroke="var(--warn, #d08700)" stroke-width="2" marker-end="url(#a)" style="color:var(--warn, #d08700)"/>
+
+      <rect x="480" y="400" width="340" height="90" rx="14" fill="var(--card)" stroke="var(--lan)" stroke-width="1.6"/>
+      <text x="650" y="430" text-anchor="middle" font-size="14" font-weight="600">Services on the same box</text>
+      <text x="650" y="450" text-anchor="middle" font-size="12" style="fill:var(--mute)">DNS, MQTT, apps, dashboards</text>
+      <text x="650" y="467" text-anchor="middle" font-size="12" style="fill:var(--mute)">each listed in [[services]]</text>
+      <path d="M650 355 L650 398" fill="none" stroke="var(--lan)" stroke-width="2" marker-end="url(#a)" style="color:var(--lan)"/>
+
+      <rect x="860" y="400" width="280" height="90" rx="14" fill="var(--card)" stroke="var(--line)"/>
+      <text x="1000" y="430" text-anchor="middle" font-size="14" font-weight="600">PIN hash</text>
+      <text x="1000" y="450" text-anchor="middle" font-size="12" style="fill:var(--mute)">PBKDF2, five tries per five minutes</text>
+      <text x="1000" y="467" text-anchor="middle" font-size="12" style="fill:var(--mute)">net-monitor can share it</text>
+
+      <text x="940" y="625" font-size="13" font-weight="700" style="fill:var(--ext)">Published sites,</text><text x="940" y="645" font-size="12" style="fill:var(--mute)">by the address people use</text>
+      <g font-size="12">
+        <rect x="270" y="590" width="330" height="80" rx="14" fill="var(--card)" stroke="var(--ext)" stroke-width="1.4"/>
+        <text x="435" y="620" text-anchor="middle" font-size="13" font-weight="600">Public domain</text>
+        <text x="435" y="640" text-anchor="middle" style="fill:var(--mute)">through the tunnel: DNS, tunnel and nginx on the path</text>
+        <rect x="620" y="590" width="300" height="80" rx="14" fill="var(--card)" stroke="var(--ext)" stroke-width="1.4"/>
+        <text x="770" y="620" text-anchor="middle" font-size="13" font-weight="600">LAN name</text>
+        <text x="770" y="640" text-anchor="middle" style="fill:var(--mute)">through the LAN DNS and nginx</text>
+      </g>
+      <path d="M480 330 C 445 350, 445 520, 435 588" fill="none" stroke="var(--ext)" stroke-width="2" marker-end="url(#a)" style="color:var(--ext)"/>
+      <path d="M820 345 C 842 370, 842 520, 790 588" fill="none" stroke="var(--ext)" stroke-width="2" marker-end="url(#a)" style="color:var(--ext)"/>
+    </svg>
+    </div>
+    <figcaption>Nothing is stored: everything lives in memory and the page reads it every few seconds. The app has no root rights beyond the two commands in deploy/sudoers.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Three flows, step by step</h2>
+  <div class="flows">
+    <div class="flow"><h3>A problem shows up</h3><ol>
+      <li>A unit stops, a probe fails, a site does not answer, or memory, disk or temperature crosses a threshold.</li>
+      <li>The page turns to "Problems" and lists each one, and its tab title gets a warning sign.</li>
+      <li>/healthz answers 503 with the same list, so an outside heartbeat can alert.</li>
+    </ol></div>
+    <div class="flow"><h3>Update</h3><ol>
+      <li>The button asks for the PIN; the request must come from the page itself on a LAN name.</li>
+      <li>The app starts server-status-update.service through its sudo rule and returns at once.</li>
+      <li>The unit runs apt full-upgrade keeping current config files, then snap refresh; its log streams to the page.</li>
+      <li>When it ends, pending updates are checked again and the page says whether a reboot is needed.</li>
+    </ol></div>
+    <div class="flow"><h3>Restart</h3><ol>
+      <li>Same PIN and origin checks.</li>
+      <li>systemctl reboot through the second sudo rule.</li>
+      <li>No shutdown button on purpose: a box without power-restore would stay off.</li>
+    </ol></div>
+  </div>
+</div></section>
+</body>
+</html>
