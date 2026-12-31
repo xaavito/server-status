@@ -1,4 +1,5 @@
 const REFRESH_MS = 5000;
+const REFRESH_UPDATING_MS = 1000;
 const $ = (id) => document.getElementById(id);
 
 const el = (tag, attrs = {}, ...children) => {
@@ -143,7 +144,6 @@ function act(action, title, text) {
   pin.value = "";
   error.textContent = "";
   form.onsubmit = async (event) => {
-    if (event.submitter?.value !== "ok") return;
     event.preventDefault();
     $("confirm-ok").disabled = true;
     try {
@@ -156,6 +156,7 @@ function act(action, title, text) {
       if (!response.ok) { error.textContent = result.error || `HTTP ${response.status}`; pin.select(); return; }
       dialog.close();
       $("updated").textContent = ACTIONS[action].done;
+      if (action === "update") showUpdateStarting();
       refresh();
     } catch (e) {
       error.textContent = `Request failed: ${e.message}`;
@@ -167,18 +168,42 @@ function act(action, title, text) {
   pin.focus();
 }
 
+// Feedback right away, before the first status that sees the unit running
+function showUpdateStarting() {
+  $("update-panel").hidden = false;
+  $("update-summary").replaceChildren(el("span", { class: "dot warn" }), " Starting update…");
+  $("update-log").textContent = "";
+  const button = $("update-btn");
+  if (button) { button.disabled = true; button.textContent = "Running…"; }
+  updating = true;
+  schedule();
+}
+
+$("confirm-cancel").addEventListener("click", () => $("confirm").close());
+
 $("reboot-btn").addEventListener("click", () => act("reboot", "Restart the server?",
   "The house has no DNS for about a minute while it restarts. Every service comes back on its own."));
+
+let updating = false, timer = null;
+
+// Polls every second while an update runs, so its log streams; every 5 s otherwise
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(refresh, updating ? REFRESH_UPDATING_MS : REFRESH_MS);
+}
 
 async function refresh() {
   try {
     const response = await fetch("api/status", { cache: "no-store" });
-    render(await response.json());
+    const status = await response.json();
+    updating = Boolean(status.update?.running);
+    render(status);
   } catch (e) {
     $("state").replaceChildren(el("span", { class: "dot warn" }), "Unreachable");
     $("updated").textContent = `last error ${new Date().toLocaleTimeString()}`;
+  } finally {
+    schedule();
   }
 }
 
 refresh();
-setInterval(refresh, REFRESH_MS);

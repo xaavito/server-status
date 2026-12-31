@@ -6,7 +6,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 Environment=DEBIAN_FRONTEND=noninteractive
-ExecStart=/bin/sh -c 'date "+== %%F %%T start"; apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade && apt-get -y -q autoremove; status=$?; if command -v snap >/dev/null; then snap refresh 2>&1; fi; date "+== %%F %%T end, exit $status"; exit $status'
+ExecStart=/bin/sh -c 'date "+== %%F %%T start"; stdbuf -oL apt-get update -q && stdbuf -oL apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade && stdbuf -oL apt-get -y -q autoremove; status=$?; if command -v snap >/dev/null; then snap refresh 2>&1; fi; date "+== %%F %%T end, exit $status"; exit $status'
 StandardOutput=truncate:/var/log/server-status-update.log
 StandardError=inherit
 TimeoutStartSec=1h

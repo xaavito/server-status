@@ -73,6 +73,7 @@ def serve(config, collector):
                     return self._json({"error": "an update is already running"}, 409)
                 try:
                     actions.start_update()
+                    collector.refresh_update()
                 except Exception as e:
                     return self._json({"error": f"could not start the update: {getattr(e, 'stderr', '') or e}"}, 500)
                 return self._json({"ok": True})

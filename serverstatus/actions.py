@@ -11,11 +11,12 @@ SYSTEMCTL = "/usr/bin/systemctl"
 
 def update_state():
     out = subprocess.run([SYSTEMCTL, "show", "--timestamp=unix", "-p",
-                          "ActiveState,Result,ExecMainStartTimestamp,ExecMainExitTimestamp", UPDATE_UNIT],
+                          "ActiveState,Job,Result,ExecMainStartTimestamp,ExecMainExitTimestamp", UPDATE_UNIT],
                          capture_output=True, text=True).stdout
     props = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
     stamp = lambda key: int(props[key].lstrip("@")) if props.get(key, "").lstrip("@").isdigit() else None
-    running = props.get("ActiveState") in ("active", "activating")
+    # Job is set while the start is still queued, before ActiveState moves
+    running = props.get("ActiveState") in ("active", "activating") or bool(props.get("Job"))
     return {"running": running, "result": None if running else props.get("Result"),
             "started": stamp("ExecMainStartTimestamp"), "finished": None if running else stamp("ExecMainExitTimestamp"),
             "log": log_tail()}

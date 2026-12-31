@@ -44,7 +44,7 @@ Each service also shows its CPU share and memory, from systemd's own accounting 
 
 With `[actions] pin_file` set, the page shows an **Update** button next to the pending updates (runs
 `apt-get full-upgrade` keeping current config files, then `snap refresh`, as the `server-status-update`
-unit; its log shows on the page) and a **Restart server** button. There is no shutdown button on purpose:
+unit; its log streams to the page, refreshed every second while it runs) and a **Restart server** button. There is no shutdown button on purpose:
 a box without power-restore stays off until someone presses its button.
 
 Both ask for a PIN. Set it on the server with `sudo /opt/server-status/deploy/set-pin.sh`, which stores a

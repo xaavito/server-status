@@ -61,6 +61,9 @@ class Collector:
             "reboot_required": system.reboot_required(),
         }
         self.history.append((round(time.time()), cpu, memory["percent"]))
+        self.refresh_update()
+
+    def refresh_update(self):
         was_running = bool(self.update and self.update["running"])
         self.update = actions.update_state()
         if was_running and not self.update["running"]:
@@ -102,6 +105,9 @@ class Collector:
         self.updates = system.pending_updates()
 
     def status(self):
+        # A running update is read per request so its log streams faster than the sampling interval
+        if self.update and self.update["running"]:
+            self.refresh_update()
         limits = self.config["thresholds"]
         problems = [f"{s['name']} down" for s in self.services if not s["ok"]]
         problems += [f"site {s['name']} not answering ({s['detail']})" for s in self.sites if not s["ok"]]

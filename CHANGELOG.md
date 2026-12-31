@@ -3,6 +3,11 @@
 Versions are git tags (`v0.1.0`, ...); up to 0.2.1 they were tagged after the fact, on the commit that closed each
 stage. The running version shows at the bottom of the page and in `GET /api/status`.
 
+## 0.3.1 (2026-12-31)
+
+- fix: Update shows "Starting update…" at once and its log streams every second, instead of seeming idle for up to 10 s
+- fix: Enter in the PIN dialog confirms the action instead of cancelling it
+
 ## 0.3.0 (2026-12-26)
 
 - feat: the running version shows at the bottom of the page and in `/api/status`
