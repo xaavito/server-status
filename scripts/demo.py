@@ -68,6 +68,7 @@ class DemoCollector:
             "sites": sites,
             "services_checked": now - 12,
             "updates": {"updates": 7, "security": 2, "checked": now - 1800},
+            "thresholds": {"memory_pct": 90, "disk_pct": 85, "temperature_c": 85},
             "update": self.update,
             "history": history,
             "now": now,

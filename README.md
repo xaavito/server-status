@@ -3,16 +3,27 @@
 Status page for a small home server: CPU, memory, disks, temperatures, uptime, pending updates, and the
 state of each exposed service (its systemd unit plus TCP / HTTP / DNS probes), and every published site
 checked by the address people use (public domain or LAN name), so DNS, nginx and the tunnel are on the path.
-LAN only. Works on a phone too: below 640 px the layout goes to one column and long names and URLs wrap
-instead of widening the page.
+LAN only. The page reads like a checklist: a verdict on top, then one row per meter with a traffic light (yellow
+15 points or 15 °C before the configured limit, red at it), services and sites folded into one row with their own
+light, and maintenance (updates, failed units). It follows the system's dark or light theme, and on a phone each row
+puts its gauge under the name.
 
 Pure Python 3.11+ standard library, no dependencies. Linux only (reads `/proc`, `/sys` and `systemctl`).
 
-![Status page](docs/screenshots/status.png)
+<img src="docs/screenshots/status.png" alt="Status page" width="640"> <img src="docs/screenshots/status-phone.png" alt="Status page on a phone" width="200">
 
 The screenshot shows a made-up server from `scripts/demo.py`, which serves the real page over fake data on any OS;
 `scripts/screenshots.sh` regenerates it and the architecture image. The running version shows at the bottom of the
 page, and [CHANGELOG.md](CHANGELOG.md) lists what each one added.
+
+### Previous layout
+
+Up to 0.3.1 the page had cards (CPU and memory with sparklines, disks, temperatures) and separate Sites and Services
+lists. It is tagged `classic-ui`; to go back to it, restore only the page (the API still serves what it needs):
+
+```sh
+git checkout classic-ui -- serverstatus/static && deploy/deploy.sh
+```
 
 ## Architecture
 

@@ -9,10 +9,7 @@
 </head>
 <body>
   <header>
-    <div class="title">
-      <h1 id="hostname">Server</h1>
-      <span id="state" class="state"></span>
-    </div>
+    <div class="title"><h1 id="hostname">Server</h1></div>
     <div class="controls">
       <span id="updated" class="muted"></span>
       <button id="reboot-btn" class="action" hidden>Restart server</button>
@@ -20,47 +17,33 @@
   </header>
 
   <main>
-    <section class="card overview">
+    <section id="hero" class="card hero">
+      <div id="hero-icon" class="hero-icon">…</div>
       <div>
-        <div id="headline" class="headline">–</div>
-        <ul id="problems" class="problems"></ul>
-        <div id="update-panel" class="update-panel" hidden>
-          <div id="update-summary"></div>
-          <pre id="update-log"></pre>
-        </div>
-      </div>
-      <dl id="host" class="host"></dl>
-    </section>
-
-    <section class="tiles">
-      <div class="card tile">
-        <h2>CPU <span id="load" class="muted"></span></h2>
-        <div class="big"><span id="cpu">–</span><span class="unit">%</span></div>
-        <svg id="cpu-spark" class="spark" viewBox="0 0 300 48" preserveAspectRatio="none" aria-label="CPU, last hour"></svg>
-      </div>
-      <div class="card tile">
-        <h2>Memory <span id="mem-detail" class="muted"></span></h2>
-        <div class="big"><span id="mem">–</span><span class="unit">%</span></div>
-        <svg id="mem-spark" class="spark" viewBox="0 0 300 48" preserveAspectRatio="none" aria-label="Memory, last hour"></svg>
-      </div>
-      <div class="card tile">
-        <h2>Disks</h2>
-        <div id="disks" class="bars"></div>
-      </div>
-      <div class="card tile">
-        <h2>Temperatures</h2>
-        <div id="temps" class="temps"></div>
+        <div id="headline" class="headline">Loading…</div>
+        <div id="hero-sub" class="hero-sub"></div>
       </div>
     </section>
 
-    <section class="card">
-      <h2>Sites</h2>
-      <ul id="sites" class="services"></ul>
+    <section class="card group">
+      <h2>System <span id="load" class="muted"></span></h2>
+      <div id="system"></div>
     </section>
 
-    <section class="card">
-      <h2>Services <span id="checked" class="muted"></span></h2>
-      <ul id="services" class="services"></ul>
+    <section class="card group flush">
+      <details id="checks-group">
+        <summary id="checks-summary"></summary>
+        <ul id="checks" class="services"></ul>
+      </details>
+    </section>
+
+    <section class="card group">
+      <h2>Maintenance</h2>
+      <div id="maintenance"></div>
+      <div id="update-panel" class="update-panel" hidden>
+        <div id="update-summary"></div>
+        <pre id="update-log"></pre>
+      </div>
     </section>
   </main>
   <footer id="version" class="version"></footer>

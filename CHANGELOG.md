@@ -3,6 +3,11 @@
 Versions are git tags (`v0.1.0`, ...); up to 0.2.1 they were tagged after the fact, on the commit that closed each
 stage. The running version shows at the bottom of the page and in `GET /api/status`.
 
+## 0.4.0 (2026-12-31)
+
+- feat: checklist layout: a verdict on top, a traffic light on every meter (yellow 15 points before the limit, red at it), services and sites folded into one row with one light, and a maintenance block; the earlier layout is tagged `classic-ui`
+- feat: `/api/status` includes the configured thresholds
+
 ## 0.3.1 (2026-12-31)
 
 - fix: Update shows "Starting update…" at once and its log streams every second, instead of seeming idle for up to 10 s

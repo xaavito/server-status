@@ -122,5 +122,5 @@ class Collector:
             problems += [f"failed unit {u}" for u in sysinfo["failed_units"]]
         return {"ok": not problems, "problems": problems, "host": self.host, "system": self.system,
                 "services": self.services, "sites": self.sites, "services_checked": self.services_checked,
-                "updates": self.updates, "update": self.update,
+                "updates": self.updates, "update": self.update, "thresholds": limits,
                 "history": list(self.history), "now": time.time()}
