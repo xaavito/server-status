@@ -24,6 +24,15 @@ const duration = (seconds) => {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 };
 
+const stamp = (epoch) => new Date(epoch * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const STATE_LABELS = { ok: "Online", warn: "Warnings", bad: "Problems", stale: "Unreachable" };
+
+function setState(lvl, title = "") {
+  $("state").className = `state s-${lvl}`;
+  $("state").textContent = STATE_LABELS[lvl];
+  $("state").title = title;
+}
+
 const ago = (epoch, now) => (epoch ? `${duration(Math.max(0, now - epoch))} ago` : "–");
 
 const RANK = { ok: 0, warn: 1, bad: 2 };
@@ -120,7 +129,8 @@ function render(s) {
 
   $("hostname").textContent = s.host.hostname;
   document.title = `${lvl === "bad" ? "⚠ " : ""}${s.host.hostname} status`;
-  $("updated").textContent = `updated ${new Date(s.now * 1000).toLocaleTimeString()}`;
+  setState(lvl, [...s.problems, ...warnings].join("\n"));
+  $("updated").textContent = `checked ${stamp(s.now)}`;
   $("version").textContent = s.version ? `v${s.version}` : "";
   $("reboot-btn").hidden = !s.actions;
 
@@ -261,7 +271,8 @@ async function refresh() {
     $("hero-icon").textContent = "?";
     $("headline").textContent = "Unreachable";
     $("hero-sub").textContent = "The status service does not answer";
-    $("updated").textContent = `last error ${new Date().toLocaleTimeString()}`;
+    setState("stale", "The status service does not answer");
+    $("updated").textContent = `last error ${stamp(Date.now() / 1000)}`;
   } finally {
     schedule();
   }

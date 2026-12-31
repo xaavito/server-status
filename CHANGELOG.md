@@ -3,6 +3,10 @@
 Versions are git tags (`v0.1.0`, ...); up to 0.2.1 they were tagged after the fact, on the commit that closed each
 stage. The running version shows at the bottom of the page and in `GET /api/status`.
 
+## 0.4.1 (2026-12-31)
+
+- fix: the header shows the state again next to the name ("Online", "Warnings", "Problems"), with the date and time of the last check, like net-monitor
+
 ## 0.4.0 (2026-12-31)
 
 - feat: checklist layout: a verdict on top, a traffic light on every meter (yellow 15 points before the limit, red at it), services and sites folded into one row with one light, and a maintenance block; the earlier layout is tagged `classic-ui`
